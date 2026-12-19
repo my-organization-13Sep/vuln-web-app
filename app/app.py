@@ -12,6 +12,7 @@ from flask_sitemapper import Sitemapper
 from flasgger import Swagger
 import requests
 import re
+from urllib.parse import urlparse
 
 
 sitemapper = Sitemapper()
@@ -512,14 +513,15 @@ def ssrf():
     if request.method == 'POST':
         url = request.form.get('url')
         try:
-         
-            
-            # Mitigation: Implement a whitelist to only allow requests to trusted domains.
-            # from urllib.parse import urlparse
-            # allowed_domains = ['example.com', 'trusted.com']
-            # domain = urlparse(url).netloc
-            # if domain not in allowed_domains:
-            #     return render_template('ssrf.html', content="Error: Domain not allowed.")
+            allowed_domains = {'example.com', 'trusted.com'}
+            parsed = urlparse(url or '')
+
+            if parsed.scheme not in ('http', 'https'):
+                return render_template('ssrf.html', content="Error: Invalid URL scheme.")
+
+            domain = parsed.hostname
+            if not domain or domain not in allowed_domains:
+                return render_template('ssrf.html', content="Error: Domain not allowed.")
 
             content = requests.get(url).text
             return render_template('ssrf.html', content=content)
